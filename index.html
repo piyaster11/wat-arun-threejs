@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Wat Arun · Temple of Dawn — real-time three.js</title>
+<meta name="description" content="A procedural, real-time three.js walk-through of Wat Arun (Temple of Dawn), Bangkok, at golden hour across the Chao Phraya.">
+<style>
+html,body{margin:0;height:100%;background:#120c08;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;left:16px;top:14px;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#hud h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.3px}#hud p{margin:2px 0 0;font-size:12px;opacity:.8}
+#fps{position:fixed;right:14px;top:12px;font-size:11px;opacity:.6}
+#help{position:fixed;left:16px;bottom:16px;background:rgba(10,8,6,.55);backdrop-filter:blur(6px);padding:10px 14px;border-radius:10px;font-size:12px;line-height:1.6;max-width:320px}
+#help.hidden{display:none} kbd{background:rgba(255,255,255,.15);border-radius:4px;padding:0 5px;font-family:inherit}
+#btns{position:fixed;right:14px;bottom:16px;display:flex;gap:8px}
+#btns button{background:rgba(20,14,10,.6);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:9px 14px;font-size:13px;backdrop-filter:blur(6px)}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .3s}
+#toast.show{opacity:1}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;letter-spacing:2px;opacity:.8}
+body.capture #hud,body.capture #help,body.capture #btns,body.capture #fps{display:none}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">BUILDING THE TEMPLE OF DAWN…</div>
+<div id="hud"><h1>Wat Arun · วัดอรุณราชวรารามฯ</h1><p>Temple of Dawn at golden hour · seen from Tha Tien pier · procedural three.js</p></div>
+<div id="fps"></div>
+<div id="help"><b>Desktop</b>: click to look around · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>/arrows walk · <kbd>Shift</kbd> run · <kbd>F</kbd> fly (<kbd>E</kbd>/<kbd>Q</kbd> up/down) · <kbd>T</kbd> auto tour · <kbd>H</kbd> hide<br><b>Phone</b>: left thumb moves, right thumb looks, or tap Auto tour.</div>
+<div id="btns"><button id="btnTour">▶ Auto tour</button><button id="btnFly">Fly</button><button id="btnHelp">?</button></div>
+<div id="toast"></div>
+<script>if(location.search.includes('capture'))document.body.classList.add('capture');</script>
+<script type="module" src="./app.js"></script>
+</body></html>
