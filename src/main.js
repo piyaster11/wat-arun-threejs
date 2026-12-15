@@ -623,7 +623,7 @@ if(!CAPTURE){ addEventListener('resize', ()=>resize());
 
 let simTime = 0;
 function updateWorld(t){ water.material.uniforms.time.value = t*0.55; updateBoats(t); su.time.value = t; film.uniforms.time.value = t; }
-resize(CAPTURE ? 1920 : innerWidth, CAPTURE ? 1080 : innerHeight);
+resize(CAPTURE ? +(Q.get('w')||1920) : innerWidth, CAPTURE ? +(Q.get('h')||1080) : innerHeight);
 setupComposer(W,H);
 renderer.shadowMap.needsUpdate = true;
 const clock = new THREE.Timer(); let fpsAcc=0, fpsN=0;
