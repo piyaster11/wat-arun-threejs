@@ -478,7 +478,7 @@ function makeFerry(){ const g=new THREE.Group(); const hm=new THREE.MeshPhysical
 const wakeMat = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, opacity: 0.55, fog: true });
 function addBoat(obj, cfg){ scene.add(obj); const wake=new THREE.Mesh(new THREE.PlaneGeometry(1,1), wakeMat); wake.rotation.x=-Math.PI/2; scene.add(wake); boats.push({obj, wake, ...cfg}); }
 const LT_COL=[[0xc23a2a,0xf2d36b],[0x2a6fb0,0xffffff],[0x2f8a5a,0xf2d36b],[0xe0b23a,0x3a2a1a],[0x7a2f8a,0xffffff],[0xd8d2c4,0xc23a2a]];
-[[ -40, 2, 9],[60,-30,-11],[-120,-70,12],[150, 40,-8],[-200,70,10],[20,-95,-13]].forEach(([x,z,v],i)=>addBoat(makeLongtail(...LT_COL[i]), {type:'lt', x0:x, z, v, ph:i*1.7}));
+[[ -227, 30, 6],[60,-30,-11],[-120,-70,12],[150, 40,-8],[-200,70,10],[20,-95,-13]].forEach(([x,z,v],i)=>addBoat(makeLongtail(...LT_COL[i]), {type:'lt', x0:x, z, v, ph:i*1.7}));
 addBoat(makeFerry(), {type:'ferry', x0:-20, ph:0.3});
 // a moored long-tail at the Tha Tien pontoon (good foreground for the water shots)
 addBoat(makeLongtail(0xc0392b,0xf6e27a), {type:'moor', x0:16, z:BANK_E-21.5, ph:2.2});
@@ -527,9 +527,9 @@ class AutoExposurePass extends Pass {
     if(this.frame++ % this.every === 0){ this.quad.material.uniforms.tDiffuse.value=readBuffer.texture; renderer.setRenderTarget(this.rt); this.quad.render(renderer);
       renderer.readRenderTargetPixels(this.rt,0,0,this.W,this.H,this.buf); let s=0, ws=0;
       for(let y=0;y<this.H;y++) for(let x=0;x<this.W;x++){ const u=x/(this.W-1)-0.5, v=y/(this.H-1)-0.5; const w=Math.exp(-(u*u+v*v)*5); s+=this.buf[(y*this.W+x)*4]*w; ws+=w; }
-      const L=Math.exp(s/ws); const target=THREE.MathUtils.clamp(this.key/L, 0.35, 3.0);
+      const L=Math.exp(s/ws); const target=THREE.MathUtils.clamp(this.key/L, 0.35, CAPTURE?1.9:2.4);
       this.exposure = this.snap ? target : this.exposure + (target-this.exposure)*(1-Math.exp(-this.dt*this.speed*this.every)); }
-    renderer.toneMappingExposure = this.exposure; if(bloom) bloom.threshold = 2.2/this.exposure; }
+    renderer.toneMappingExposure = this.exposure; if(bloom) bloom.threshold = (CAPTURE?3.0:2.4)/this.exposure; }
 }
 const FilmShader = { uniforms: { tDiffuse:{value:null}, time:{value:0}, res:{value:new THREE.Vector2(1920,1080)}, grain:{value:0.045}, vignette:{value:0.32}, ca:{value:0.0035}, distort:{value:0.06} },
   vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -546,7 +546,7 @@ function setupComposer(w,h){
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w,h);
   composer.addPass(new RenderPass(scene, camera));
   aePass = new AutoExposurePass(); composer.addPass(aePass);
-  bloom = new UnrealBloomPass(new THREE.Vector2(w,h), 0.3, 0.35, 2.5); composer.addPass(bloom);
+  bloom = new UnrealBloomPass(new THREE.Vector2(w,h), CAPTURE?0.16:0.26, 0.3, 2.5); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   film = new ShaderPass(FilmShader); film.uniforms.res.value.set(w*renderer.getPixelRatio(),h*renderer.getPixelRatio()); composer.addPass(film); }
 
@@ -592,24 +592,35 @@ function lookYawPitch(from, to){ const d=to.clone().sub(from); return [Math.atan
 // auto tour: smooth spline through viewpoints (pier -> boat-level -> across river -> temple base -> back)
 const TP = new THREE.Vector3(0, TEMPLE.y+34, TEMPLE.z);
 const tourPts = [
-  [[-40,DECK_Y+EYE,BANK_E+8],[0,30,TEMPLE.z]], [[-8,DECK_Y+EYE,BANK_E+2],[0,34,TEMPLE.z]], [[0,1.08+EYE,BANK_E-15],[-10,25,TEMPLE.z]],
-  [[-30,3,60],[0,30,TEMPLE.z]], [[-20,2.2,-20],[0,35,TEMPLE.z]], [[30,6,-95],[0,45,TEMPLE.z]], [[45,TEMPLE.y+EYE,-160],[0,45,TEMPLE.z]],
-  [[30,TEMPLE.y+EYE,-182],[0,30,TEMPLE.z]], [[-40,TEMPLE.y+12,-165],[0,40,TEMPLE.z]], [[-90,25,-60],[0,35,TEMPLE.z]], [[-70,8,70],[0,30,TEMPLE.z]], [[-40,DECK_Y+EYE,BANK_E+8],[0,30,TEMPLE.z]] ];
+  [[-62,DECK_Y+EYE,BANK_E+9],[14,26,TEMPLE.z]], [[-60.5,DECK_Y+EYE,BANK_E+3],[13,27,TEMPLE.z]], [[-60,5.2,BANK_E-5],[12,28,TEMPLE.z]],
+  [[-62,3.4,50],[10,29,TEMPLE.z]], [[-65,3.0,8],[8,30,TEMPLE.z]], [[-60,3.6,-40],[5,32,TEMPLE.z]], [[-45,6,-95],[0,36,TEMPLE.z]],
+  [[-48,TEMPLE.y+EYE,-140],[0,40,TEMPLE.z]], [[-70,TEMPLE.y+14,-150],[0,40,TEMPLE.z]], [[-120,30,-60],[0,32,TEMPLE.z]], [[-100,10,60],[0,28,TEMPLE.z]], [[-70,DECK_Y+EYE,BANK_E+12],[14,26,TEMPLE.z]] ];
 const tourPos = new THREE.CatmullRomCurve3(tourPts.map(p=>new THREE.Vector3(...p[0])), true, 'centripetal');
-const tourLook = new THREE.CatmullRomCurve3(tourPts.map(p=>new THREE.Vector3(p[1][0], p[1][1]+ (p[1][1]>20?TEMPLE.y:0), p[1][2])), true, 'centripetal');
+const tourLook = new THREE.CatmullRomCurve3(tourPts.map(p=>new THREE.Vector3(p[1][0], p[1][1]+TEMPLE.y, p[1][2])), true, 'centripetal');
 const TOUR_T = 110; let tourTime = 0;
-function setMode(m){ rig.mode=m; document.body.dataset.mode=m; if(m==='walk'){ const g=groundAt(rig.pos.x,rig.pos.z); if(g===null && !rig.fly){ rig.fly=true; toast('Fly mode (F to toggle) – tour left you above the river'); } } else { document.exitPointerLock?.(); } updateButtons(); }
-function stepTour(dt){ tourTime=(tourTime+dt)%TOUR_T; const u=tourTime/TOUR_T; rig.pos.copy(tourPos.getPointAt(u)); const [y,p]=lookYawPitch(rig.pos, tourLook.getPointAt(u)); rig.yaw=y; rig.pitch=p; rig.bobAmp=0; }
+function setMode(m){ rig.mode=m; if(m!=='tour'){ camera.fov=72; camera.updateProjectionMatrix(); } document.body.dataset.mode=m; if(m==='walk'){ const g=groundAt(rig.pos.x,rig.pos.z); if(g===null && !rig.fly){ rig.fly=true; toast('Fly mode (F to toggle) – tour left you above the river'); } } else { document.exitPointerLock?.(); } updateButtons(); }
+function stepTour(dt){ if(camera.fov!==50){ camera.fov=50; camera.updateProjectionMatrix(); } tourTime=(tourTime+dt)%TOUR_T; const u=tourTime/TOUR_T; rig.pos.copy(tourPos.getPointAt(u)); const [y,p]=lookYawPitch(rig.pos, tourLook.getPointAt(u)); rig.yaw=y; rig.pitch=p; rig.bobAmp=0; }
 
-// scripted walk for the flythrough video (deterministic)
-const WALK_T = 18;
-function walkPath(t){ const u = THREE.MathUtils.clamp(t/WALK_T,0,1); const e = u<0.85 ? u/0.85 : 1;
-  const ease = e*e*(3-2*e)*0.25 + e*0.75;
-  const p0=new THREE.Vector3(-52,DECK_Y+EYE,BANK_E+9), p1=new THREE.Vector3(-20,DECK_Y+EYE,BANK_E+4.5), p2=new THREE.Vector3(-1.2,DECK_Y+EYE,BANK_E+1.6);
-  const curve=new THREE.QuadraticBezierCurve3(p0,p1,p2); const pos=curve.getPoint(ease);
-  const l0=new THREE.Vector3(30, DECK_Y+3.0, BANK_E-40), l1=new THREE.Vector3(0, TEMPLE.y+32, TEMPLE.z); const k=THREE.MathUtils.smoothstep(u,0.05,0.75);
-  const look=l0.clone().lerp(l1,k); const [yaw,pitch]=lookYawPitch(pos,look); const speed = u<0.85 ? 1 : Math.max(0,1-(u-0.85)/0.1);
-  return { pos, yaw, pitch, bob: t*2.6*2.1*(u<0.85?1:0.9), bobAmp: speed*0.9 }; }
+// scripted flythrough for the video (deterministic): pier -> glide out low over the river past a long-tail -> slow push-in, 3 s hold.
+// The camera stays well left (-X) of the temple so the low sun (18 deg south of west) sits at/just past the left frame edge.
+const WALK_T = 19;
+const WALK_KEYS = [ // t, position, look target, vertical fov
+  [0,   [-62, DECK_Y+EYE, BANK_E+9],   [10, 27, TEMPLE.z], 46],
+  [3,   [-60.5, DECK_Y+EYE+0.05, BANK_E+3.2], [9, 28, TEMPLE.z], 41],
+  [5,   [-60, 5.2, BANK_E-5],          [8, 29, TEMPLE.z], 39],
+  [8,   [-62, 3.4, 50],                [7, 30, TEMPLE.z], 37],
+  [11,  [-65, 3.0, 8],                 [6, 31, TEMPLE.z], 36.5],
+  [14,  [-62, 3.4, -30],               [5, 32, TEMPLE.z], 37.5],
+  [16,  [-57, 3.8, -50],               [5, 32, TEMPLE.z], 38.5],
+  [19,  [-55.5, 3.9, -55],             [5, 32, TEMPLE.z], 38.5] ];
+const walkPosCurve = new THREE.CatmullRomCurve3(WALK_KEYS.map(k=>new THREE.Vector3(...k[1])), false, 'centripetal');
+const walkLookCurve = new THREE.CatmullRomCurve3(WALK_KEYS.map(k=>new THREE.Vector3(k[2][0], k[2][1]+TEMPLE.y, k[2][2])), false, 'centripetal');
+function walkPath(t){ t = THREE.MathUtils.clamp(t, 0, WALK_T); let i=0; while(i<WALK_KEYS.length-2 && t>WALK_KEYS[i+1][0]) i++;
+  const a=WALK_KEYS[i], b=WALK_KEYS[i+1]; let f=(t-a[0])/(b[0]-a[0]); if(i===WALK_KEYS.length-2) f = 1-Math.pow(1-f,3); // ease into the end hold
+  const u=(i+f)/(WALK_KEYS.length-1); const pos=walkPosCurve.getPoint(u), look=walkLookCurve.getPoint(u);
+  const fov=a[3]+(b[3]-a[3])*f; const [yaw,pitch]=lookYawPitch(pos,look);
+  const onPier = 1 - THREE.MathUtils.smoothstep(t, 3.2, 4.6);
+  return { pos, yaw, pitch, fov, bob: t*2.6*2.1, bobAmp: onPier*0.8 }; }
 
 // ------------------------------------------------------------------ resize, UI, loop
 let W=innerWidth, H=innerHeight;
@@ -639,7 +650,7 @@ function frame(){
 window.__wa = {
   shot({pos, look, fov=60, t=8, snap=true, bob=0, bobAmp=0}){ camera.fov=fov; camera.updateProjectionMatrix(); const p=new THREE.Vector3(...pos); const [y,pi]=lookYawPitch(p,new THREE.Vector3(...look));
     applyRig(camera,p,y,pi,bob,bobAmp); updateWorld(t); aePass.snap=snap; if(snap){ composer.render(1/30); } composer.render(1/30); },
-  walkFrame(i, fps=30, fov=74){ const t=i/fps; const w=walkPath(t); camera.fov=fov; camera.updateProjectionMatrix(); applyRig(camera,w.pos,w.yaw,w.pitch,w.bob,w.bobAmp);
+  walkFrame(i, fps=30){ const t=i/fps; const w=walkPath(t); camera.fov=w.fov; camera.updateProjectionMatrix(); applyRig(camera,w.pos,w.yaw,w.pitch,w.bob,w.bobAmp);
     updateWorld(20+t); aePass.dt=1/fps; aePass.snap = i===0; if(i===0) composer.render(1/fps); composer.render(1/fps); },
   info(){ return { central: central.top, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   ready: true };
