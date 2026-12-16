@@ -5,11 +5,11 @@ const mode = process.argv[2] || 'shots'; const out = process.argv[3] || 'shots';
 fs.mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 0,
   args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl','--no-sandbox','--disable-dev-shm-usage'] });
-const page = await browser.newPage(); await page.setViewport({ width: 1920, height: 1080 });
+const page = await browser.newPage(); const VW=+(process.env.W||1920), VH=+(process.env.H||1080); await page.setViewport({ width: VW, height: VH });
 page.on('console', m => { const t=m.text(); if (!t.includes('GPU stall')) console.log('[page]', t.slice(0,300)); });
 page.on('pageerror', e => console.log('[pageerror]', e.message));
 const q = process.env.Q || 'high';
-await page.goto('http://127.0.0.1:18431/index.html?capture=1&q='+q, { waitUntil: 'domcontentloaded', timeout: 300000 });
+await page.goto('http://127.0.0.1:18431/index.html?capture=1&q='+q+'&w='+VW+'&h='+VH, { waitUntil: 'domcontentloaded', timeout: 300000 });
 await page.waitForFunction('window.__wa && window.__wa.ready', { timeout: 600000 });
 const grab = async (file, fmt='png') => { const data = await page.evaluate((f)=>document.getElementById('c').toDataURL(f==='png'?'image/png':'image/jpeg', 0.94), fmt);
   fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64')); };
